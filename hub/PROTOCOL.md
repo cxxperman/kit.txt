@@ -155,13 +155,13 @@ core.txt подключён к хабу как приложение `core`. Ко
 | Приложение | Состояния | События | Команды |
 |---|---|---|---|
 | `core` | `core.family` | — | `show`, `focus.set` |
-| `kapsula` | `kapsula.settings`, `kapsula.tray`, `kapsula.keys`, `kapsula.media`, `kapsula.lyrics`, `kapsula.weather`, `kapsula.calendar`, `kapsula.unread`, `kapsula.system` | — | `settings.set`, `show`, `tray.run`, `notify`, `quit`, `media.toggle`, `media.prev`, `media.next`, `media.seek` |
+| `kapsula` | `kapsula.settings`, `kapsula.tray`, `kapsula.keys`, `kapsula.media`, `kapsula.lyrics`, `kapsula.weather`, `kapsula.calendar`, `kapsula.unread`, `kapsula.system`, `kapsula.island`, `kapsula.menu` | — | `settings.set`, `show`, `tray.run`, `notify`, `quit`, `media.toggle`, `media.prev`, `media.next`, `media.seek`, `menu.run` |
 | `aura` | `aura.settings`, `aura.tray`, `aura.keys`, `aura.voice`, `aura.sounds`, `aura.effects`, `aura.party` | — | `settings.set`, `show`, `tray.run`, `quit`, `sounds.play`, `sounds.stop`, `effects.set`, `effects.off`, `party.start`, `party.stop`, `party.answer`, `party.discord`, `party.site` |
 | `maska` | `maska.settings`, `maska.voice` | — | `settings.set`, `voice.mute`, `voice.deafen`, `voice.leave`, `call.accept`, `call.decline` |
 | `arkada` | `arkada.settings`, `arkada.game`, `arkada.downloads`, `arkada.friends` | `arkada.achievement`, `arkada.invite`, `arkada.message` | `settings.set`, `game.launch`, `library.open`, `invite.accept` |
 | `dock` | `dock.settings`, `dock.tray`, `dock.keys`, `dock.apps`, `dock.widgets` | — | `settings.set`, `tray.run`, `quit` |
-| `smena` | `smena.settings`, `smena.tray`, `smena.keys` | — | `settings.set`, `show`, `tray.run`, `quit` |
-| `metla` | `metla.settings`, `metla.tray`, `metla.found`, `metla.bin` | — | `settings.set`, `show`, `tray.run`, `quit`, `bin.open` |
+| `smena` | `smena.settings`, `smena.tray`, `smena.keys`, `smena.menu` | — | `settings.set`, `show`, `tray.run`, `quit`, `switcher.show`, `menu.run` |
+| `metla` | `metla.settings`, `metla.tray`, `metla.found`, `metla.bin`, `metla.menu` | — | `settings.set`, `show`, `tray.run`, `quit`, `bin.open`, `menu.run` |
 
 Поля, на которые уже опираются другие приложения (менять их смысл нельзя, добавлять новые — можно):
 
@@ -273,6 +273,22 @@ core.txt подключён к хабу как приложение `core`. Ко
 - Пункты — как у `<приложение>.tray`: `check` — с галочкой, `"enabled": false` — виден, но не нажимается. `danger: true` — действие, после которого не вернёшь как было: полоса выполняет его со второго нажатия. `{ "key": "-" }` — черта между пунктами.
 - Не больше восьми пунктов. «Закрыть», «Скрыть», «Показать в папке» и «Закрепить в доке» не кладут: они у полосы общие.
 - Выполнив пункт, приложение присылает `<приложение>.menu` заново. Команду `menu.run` объявляет каждое приложение, которое шлёт `<приложение>.menu`.
+- Полоса подписана на `.menu` от core, kapsula, aura, maska, arkada, smena, metla. Пункт «Открыть» у приложения с окном — `{ "key": "show", "label": "Открыть" }`, первым.
+- Команда `switcher.show` без аргументов — smena.txt показывает свой вид «Все окна». Её зовёт пункт «Все окна» в меню «Окно» полосы; если smena.txt не на связи или не объявила `switcher.show` в `hub.apps`, полоса нажимает Win+Tab. Ответ — `null`.
+
+### Остров в верхней полосе — `kapsula.island`
+
+kapsula.txt сообщает, какой ширины остров в покое. Полоса dock.txt оставляет посередине вырез этой ширины: там полосы нет, щелчки идут к острову.
+
+```json
+→ { "type": "state", "topic": "kapsula.island", "data": { "width": 212, "expanded": false } }
+```
+
+- `width` — ширина острова в покое на экране в точках WPF (без масштаба экрана, но с размером острова из его настроек и с «ушами» у верхнего края). Пока состояния нет — вырез 200.
+- Включена ли полоса, остров узнаёт из `dock.settings` (`topBar`) и того, что dock.txt на связи; в вырез он встаёт, только если стоит на главном мониторе и не отцеплен.
+- `expanded` — раскрыт ли остров сейчас (смена трека, панель). При `true` вырез не меняется: остров раскрывается вниз поверх окон и возвращается.
+- Пока верхняя полоса включена, остров в покое ровно её высоты — 26 — и ниже неё не выступает; он стоит у верхнего края экрана, а не рабочей области (она начинается под полосой).
+- Остров шлёт состояние заново при каждом изменении ширины или раскрытия.
 
 ### Уведомления — на острове
 
