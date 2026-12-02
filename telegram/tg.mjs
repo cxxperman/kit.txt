@@ -299,7 +299,10 @@ async function setup() {
       'Сначала удалите прежние сообщения: node telegram/tg.mjs reset --yes, затем снова setup.');
   }
   // Аватар и название канала бот не трогает; описание — только если "setDescription": true
-  if (cfg.setDescription) await tg('setChatDescription', { chat_id: chat, description: DESCRIPTION });
+  if (cfg.setDescription) {
+    try { await tg('setChatDescription', { chat_id: chat, description: DESCRIPTION }); }
+    catch (e) { if (!/description is not modified/i.test(e?.description || '')) throw e; } // описание уже такое же — это норма
+  }
 
   for (const [key, app] of Object.entries(cfg.apps)) {
     const p = post(key, app, await latest(app));

@@ -2,7 +2,7 @@
   "channel": "devtxt0",
   "site": "",
   "setDescription": true,
-  "catalog": 15,
+  "catalog": 31,
   "apps": {
     "core": {
       "repo": "cxxperman/core.txt",
@@ -11,8 +11,8 @@
       "asset": "Core.exe",
       "icon": "dist/icons/core.png",
       "media": "media/core.mp4",
-      "cover": null,
-      "message": 7
+      "cover": 17,
+      "message": 18
     },
     "dock": {
       "repo": "cxxperman/dock.txt",
@@ -21,8 +21,8 @@
       "asset": "Dock.exe",
       "icon": "dist/icons/dock.png",
       "media": "media/dock.mp4",
-      "cover": null,
-      "message": 8
+      "cover": 19,
+      "message": 20
     },
     "smena": {
       "repo": "cxxperman/smena.txt",
@@ -31,8 +31,8 @@
       "asset": "Smena.exe",
       "icon": "dist/icons/smena.png",
       "media": "media/smena.mp4",
-      "cover": null,
-      "message": 9
+      "cover": 21,
+      "message": 22
     },
     "metla": {
       "repo": "cxxperman/metla.txt",
@@ -41,8 +41,8 @@
       "asset": "Metla.exe",
       "icon": "dist/icons/metla.png",
       "media": "media/metla.mp4",
-      "cover": null,
-      "message": 10
+      "cover": 23,
+      "message": 24
     },
     "kapsula": {
       "repo": "cxxperman/kapsula.txt",
@@ -51,8 +51,8 @@
       "asset": "Kapsula.exe",
       "icon": "dist/icons/kapsula.png",
       "media": "media/kapsula.mp4",
-      "cover": null,
-      "message": 11
+      "cover": 25,
+      "message": 26
     },
     "aura": {
       "repo": "cxxperman/aura.txt",
@@ -61,8 +61,8 @@
       "asset": "Aura-Setup-*.exe",
       "icon": "dist/icons/aura.png",
       "media": "media/aura.mp4",
-      "cover": null,
-      "message": 12
+      "cover": 27,
+      "message": null
     },
     "maska": {
       "repo": "cxxperman/maska.txt",
@@ -71,8 +71,8 @@
       "asset": null,
       "icon": "dist/icons/maska.png",
       "media": "media/maska.mp4",
-      "cover": null,
-      "message": 13
+      "cover": 28,
+      "message": null
     },
     "arkada": {
       "repo": "cxxperman/arkada.txt",
@@ -81,8 +81,8 @@
       "asset": "arkada.zip",
       "icon": "dist/icons/arkada.png",
       "media": "media/arkada.mp4",
-      "cover": null,
-      "message": 14
+      "cover": 29,
+      "message": 30
     }
   }
 }
