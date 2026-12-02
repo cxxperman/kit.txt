@@ -1,27 +1,37 @@
 #!/usr/bin/env node
-// Telegram-канал семьи dev.txt™: у каждого приложения свой пост с файлом последнего выпуска,
-// сверху закреплённый «Каталог». Node 18+, без зависимостей.
+// Telegram-канал семьи dev.txt™. У каждого приложения два сообщения подряд:
+//   cover   — ролик (анимация) с подписью: название, версия, «Что нового», кнопки;
+//   message — файл установки последнего выпуска (его нет, если файла в Telegram быть не может:
+//             больше 50 МБ или у выпуска нет одного файла — тогда у cover кнопка «Скачать» или «Выпуски»).
+// Сверху закреплённый «Каталог» со ссылками на cover. Node 18+, без зависимостей.
 //
-//   node telegram/tg.mjs setup            описание канала, посты приложений и каталог (один раз)
-//   node telegram/tg.mjs update <app>     заменить файл и подпись в посте приложения
+//   node telegram/tg.mjs setup            описание канала, сообщения приложений и каталог (недостающее)
+//   node telegram/tg.mjs update <app>     подпись cover и, если выпуск новый, файл в message
 //   node telegram/tg.mjs catalog          пересобрать текст каталога
-//   --dry     ничего не отправлять и не скачивать, только показать запросы (токен не нужен)
-//   --force   update: заменить файл, даже если выпуск тот же
+//   node telegram/tg.mjs reset --yes      удалить все записанные в channel.json сообщения и обнулить номера
+//   --dry          ничего не отправлять и не скачивать, только показать запросы (токен не нужен)
+//   --force        update: заменить файл, даже если выпуск тот же
+//   --media        update: заменить и ролик cover (после новой сборки telegram/media.ps1)
+//   --config=файл  взять другой channel.json (например, копию для проверки); по умолчанию telegram/channel.json
 //
 // Токен бота — только из TG_BOT_TOKEN. GITHUB_TOKEN необязателен (поднимает лимит GitHub API).
-import { readFileSync, writeFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { readFileSync, writeFileSync, statSync, existsSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
-const cfgPath = join(here, 'channel.json');
-const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
 
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
 const force = args.includes('--force');
+const withMedia = args.includes('--media');
+const yes = args.includes('--yes');
+const cfgArg = args.find(a => a.startsWith('--config='));
 const [cmd, appArg] = args.filter(a => !a.startsWith('--'));
+
+const cfgPath = cfgArg ? resolve(cfgArg.slice('--config='.length)) : join(here, 'channel.json');
+const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
 
 const TOKEN = process.env.TG_BOT_TOKEN || '';
 const GH_TOKEN = process.env.GITHUB_TOKEN || '';
@@ -63,7 +73,7 @@ function printCall(method, fields, files) {
 async function tg(method, fields = {}, files = null) {
   if (dry) {
     printCall(method, fields, files);
-    return { message_id: 'ID', document: null };
+    return { message_id: `ID${++dryIds}` };
   }
   if (!TOKEN) throw new Fail('Нет токена бота: задайте переменную окружения TG_BOT_TOKEN.');
   let body;
@@ -99,7 +109,10 @@ async function tg(method, fields = {}, files = null) {
   return json.result;
 }
 
+let dryIds = 0;
+
 const notModified = e => /message is not modified/i.test(e?.description || '');
+const notFound = e => /message to delete not found|message not found/i.test(e?.description || '');
 
 // ---------- GitHub ----------
 
@@ -182,25 +195,22 @@ function notes(rel) {
   return res;
 }
 
-// Что будет в посте приложения
+// Что будет в сообщениях приложения: подпись и кнопки cover, нужен ли message с файлом и его подпись
 function post(key, app, { rel, asset }) {
   const releases = `https://github.com/${app.repo}/releases`;
   const head = [`<b>${esc(app.title)}</b>`, esc(app.line), ''];
   const top = [];
-  let kind, button = null;
+  let file = false, button = null;
   if (!rel) {
-    kind = 'photo';
     head.push('<i>Скоро</i> — выпусков пока нет.');
   } else {
     head.push(`Версия ${esc(version(rel))}${rel.prerelease ? ' · бета' : ''} · ${date(released(rel))}`);
     if (asset && asset.size <= FILE_LIMIT) {
-      kind = 'document';
+      file = true;
     } else if (asset) {
-      kind = 'photo';
       head.push(`Файл ${esc(asset.name)} больше 50 МБ — скачайте его по кнопке.`);
       button = { text: 'Скачать', url: asset.browser_download_url || rel.html_url };
     } else {
-      kind = 'photo';
       head.push('Отдельного файла для установки у выпуска нет — всё на странице выпусков.');
       button = { text: 'Выпуски', url: releases };
     }
@@ -220,14 +230,27 @@ function post(key, app, { rel, asset }) {
     while (n > 0 && visible(build(n)) > CAPTION_LIMIT) n--;
     if (n > 0) caption = build(n).replace(/\n+…$/, '\n…');
   }
-  return { key, app, rel, asset, kind, caption, markup, tag: rel?.tag_name || null };
+  const fileCaption = file
+    ? `<b>Скачать ${esc(app.title)} ${esc(version(rel))}</b>${rel.prerelease ? ' · бета' : ''}`
+    : null;
+  return { key, app, rel, asset, file, caption, markup, fileCaption, tag: rel?.tag_name || null };
 }
+
+const describe = path => `${relative(root, path).replace(/\\/g, '/')}, ${kb(statSync(path).size)}`;
 
 const imgFile = name => {
   const path = join(here, 'img', name);
-  const size = statSync(path).size;
-  return { name, path, describe: `${relative(root, path).replace(/\\/g, '/')}, ${kb(size)}` };
+  return { name, path, describe: describe(path) };
 };
+
+// Ролик приложения для cover
+function animFile(key, app) {
+  const path = resolve(here, app.media || `media/${key}.mp4`);
+  if (!existsSync(path)) {
+    throw new Fail(`Нет ролика ${relative(root, path).replace(/\\/g, '/')}: соберите его — powershell -ExecutionPolicy Bypass -File telegram\\media.ps1 ${key}`);
+  }
+  return { name: `${key}.mp4`, path, describe: describe(path) };
+}
 
 async function download(asset) {
   if (dry) return { name: asset.name, describe: `${asset.name} из ${asset.browser_download_url}, ${kb(asset.size)} — в --dry не скачивается` };
@@ -239,26 +262,14 @@ async function download(asset) {
   return { name: asset.name, data, describe: asset.name };
 }
 
-// Файлы и описание медиа для поста
-async function media(p) {
-  if (p.kind === 'document') {
-    return {
-      files: { file: await download(p.asset), thumb: imgFile(`thumb-${p.key}.jpg`) },
-      input: { type: 'document', media: 'attach://file', thumbnail: 'attach://thumb', caption: p.caption, parse_mode: 'HTML' },
-    };
-  }
-  return {
-    files: { photo: imgFile(`cover-${p.key}.png`) },
-    input: { type: 'photo', media: 'attach://photo', caption: p.caption, parse_mode: 'HTML' },
-  };
-}
+const docFiles = async p => ({ file: await download(p.asset), thumb: imgFile(`thumb-${p.key}.jpg`) });
 
 // ---------- Каталог ----------
 
 function catalogText() {
   const lines = ['<b>dev.txt™ — каталог</b>', 'У каждого приложения свой пост: в нём последняя версия, файл заменяется при каждом выпуске.', ''];
   for (const app of Object.values(cfg.apps)) {
-    const title = app.message ? `<a href="${postLink(app.message)}">${esc(app.title)}</a>` : `<b>${esc(app.title)}</b>`;
+    const title = app.cover ? `<a href="${postLink(app.cover)}">${esc(app.title)}</a>` : `<b>${esc(app.title)}</b>`;
     lines.push(`• ${title} — ${esc(app.line)}`);
   }
   if (cfg.site) lines.push('', `<a href="${esc(cfg.site)}">Сайт dev.txt™</a>`);
@@ -272,24 +283,53 @@ function save() {
   writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n');
 }
 
+const cfgName = () => {
+  const r = relative(root, cfgPath);
+  return (r.startsWith('..') ? cfgPath : r).replace(/\\/g, '/');
+};
+
 // ---------- Команды ----------
 
 async function setup() {
   const chat = chatId();
+  // Посты старого вида (один пост на приложение, без ролика) сначала убираются командой reset
+  const old = Object.values(cfg.apps).filter(a => a.message && !a.cover);
+  if (old.length) {
+    throw new Fail(`В ${cfgName()} у ${old.map(a => a.title).join(', ')} записан пост без ролика (старый вид). ` +
+      'Сначала удалите прежние сообщения: node telegram/tg.mjs reset --yes, затем снова setup.');
+  }
   // Аватар и название канала бот не трогает; описание — только если "setDescription": true
   if (cfg.setDescription) await tg('setChatDescription', { chat_id: chat, description: DESCRIPTION });
 
   for (const [key, app] of Object.entries(cfg.apps)) {
-    if (app.message) { console.log(`\n${app.title}: пост уже есть (${app.message}), пропускаю.`); continue; }
     const p = post(key, app, await latest(app));
-    const m = await media(p);
-    const fields = { chat_id: chat, caption: p.caption, parse_mode: 'HTML', reply_markup: p.markup };
-    const sent = p.kind === 'document'
-      ? await tg('sendDocument', { ...fields, document: 'attach://file', thumbnail: 'attach://thumb' }, m.files)
-      : await tg('sendPhoto', { ...fields, photo: 'attach://photo' }, m.files);
-    app.message = sent.message_id;
+    if (app.cover && (app.message || !p.file)) {
+      console.log(`\n${app.title}: сообщения уже есть (ролик ${app.cover}${app.message ? `, файл ${app.message}` : ''}), пропускаю.`);
+      continue;
+    }
+    if (!app.cover) {
+      const sent = await tg('sendAnimation', {
+        chat_id: chat, animation: 'attach://anim',
+        caption: p.caption, parse_mode: 'HTML', reply_markup: p.markup,
+      }, { anim: animFile(key, app) });
+      app.cover = sent.message_id;
+      save();
+      if (!dry) console.log(`${app.title}: ролик ${postLink(app.cover)}`);
+    } else {
+      console.log(`\n${app.title}: ролик уже есть (${app.cover}), не хватает файла — он встанет в конец канала, ` +
+        'а не сразу под роликом. Чтобы вернуть порядок: reset --yes и setup.');
+    }
+    if (p.file) {
+      const sent = await tg('sendDocument', {
+        chat_id: chat, document: 'attach://file', thumbnail: 'attach://thumb',
+        caption: p.fileCaption, parse_mode: 'HTML', disable_notification: true,
+      }, await docFiles(p));
+      app.message = sent.message_id;
+      if (!dry) console.log(`${app.title}: файл ${postLink(app.message)}`);
+    } else {
+      app.message = null;
+    }
     save();
-    if (!dry) console.log(`${app.title}: опубликован пост ${postLink(app.message)}`);
   }
 
   if (cfg.catalog) {
@@ -301,59 +341,80 @@ async function setup() {
     await tg('pinChatMessage', { chat_id: chat, message_id: sent.message_id, disable_notification: true });
   }
 
-  if (dry) console.log('\n--dry: ничего не отправлено, channel.json не изменён.');
-  else console.log('\nГотово. Номера постов записаны в telegram/channel.json — закоммитьте его.');
+  if (dry) console.log(`\n--dry: ничего не отправлено, ${cfgName()} не изменён.`);
+  else console.log(`\nГотово. Номера сообщений записаны в ${cfgName()} — закоммитьте его.`);
 }
 
 async function update(key) {
   const app = cfg.apps[key];
   if (!app) throw new Fail(`Нет приложения «${key}». Есть: ${Object.keys(cfg.apps).join(', ')}.`);
-  if (!app.message && !dry) throw new Fail(`У ${app.title} ещё нет поста: сначала node telegram/tg.mjs setup.`);
+  if (!app.cover && !dry) {
+    throw new Fail(`У ${app.title} ещё нет ролика: сначала node telegram/tg.mjs setup (если посты старого вида — reset --yes, потом setup).`);
+  }
   const chat = chatId();
-  const id = app.message ?? 'ID';
+  const cover = app.cover ?? 'ID_COVER';
   const p = post(key, app, await latest(app));
   console.log(`${app.title}: ${p.rel ? `выпуск ${p.tag}${p.rel.prerelease ? ' (бета)' : ''}` : 'выпусков нет'}, ` +
-    (p.kind === 'document' ? `файл ${p.asset.name} (${kb(p.asset.size)})` : p.asset ? `файл ${p.asset.name} больше 50 МБ — кнопка «Скачать»` : 'без файла'));
+    (p.file ? `файл ${p.asset.name} (${kb(p.asset.size)})` : p.asset ? `файл ${p.asset.name} больше 50 МБ — кнопка «Скачать»` : 'без файла'));
 
-  // Bot API не умеет читать пост, поэтому выпуск сверяется по кнопке «GitHub» (в ней ссылка на тег):
+  // Bot API не умеет читать сообщения, поэтому выпуск сверяется по кнопкам cover (в «GitHub» — ссылка на тег):
   // если кнопки те же, Telegram отвечает «message is not modified» — выпуск тот же, файл не трогаем.
   let sameRelease = false;
   if (!force) {
     try {
-      await tg('editMessageReplyMarkup', { chat_id: chat, message_id: id, reply_markup: p.markup });
+      await tg('editMessageReplyMarkup', { chat_id: chat, message_id: cover, reply_markup: p.markup });
     } catch (e) {
       if (!notModified(e)) throw e;
       sameRelease = true;
     }
-    if (dry) console.log('  (если кнопки не изменились, выпуск тот же: дальше обновится только подпись)');
+    if (dry) console.log('  (если кнопки не изменились, выпуск тот же: файл не трогается, обновляется только подпись)');
   }
 
-  if (sameRelease) {
-    try {
-      await tg('editMessageCaption', { chat_id: chat, message_id: id, caption: p.caption, parse_mode: 'HTML', reply_markup: p.markup });
-      console.log(`${app.title}: выпуск тот же, подпись обновлена.`);
-    } catch (e) {
-      if (!notModified(e)) throw e;
-      console.log(`${app.title}: выпуск тот же, пост уже актуален — ничего не делаю.`);
+  // Файл в message — только при новом выпуске
+  if (!sameRelease) {
+    if (p.file && app.message == null && !dry) {
+      throw new Fail(`У ${app.title} нет сообщения с файлом (раньше файла в Telegram не было). ` +
+        'Запустите локально node telegram/tg.mjs setup — файл встанет в конец канала, — или reset --yes и setup.');
     }
-    return;
+    if (p.file) {
+      try {
+        await tg('editMessageMedia', {
+          chat_id: chat, message_id: app.message ?? 'ID_FILE',
+          media: { type: 'document', media: 'attach://file', thumbnail: 'attach://thumb', caption: p.fileCaption, parse_mode: 'HTML' },
+        }, await docFiles(p));
+      } catch (e) {
+        if (!force && !dry) e.message += `\nКнопки ролика уже указывают на ${p.tag}; чтобы заменить файл, запустите: node telegram/tg.mjs update ${key} --force`;
+        throw e;
+      }
+    } else if (app.message) {
+      console.log(`${app.title}: у выпуска нет файла для Telegram, а сообщение с прежним файлом (${postLink(app.message)}) осталось — ` +
+        `удалите его вручную и впишите "message": null в ${cfgName()}.`);
+    }
   }
 
+  // Подпись cover; с --media — заодно и сам ролик
   try {
-    const m = await media(p);
-    await tg('editMessageMedia', { chat_id: chat, message_id: id, media: m.input, reply_markup: p.markup }, m.files);
+    if (withMedia) {
+      await tg('editMessageMedia', {
+        chat_id: chat, message_id: cover, reply_markup: p.markup,
+        media: { type: 'animation', media: 'attach://anim', caption: p.caption, parse_mode: 'HTML' },
+      }, { anim: animFile(key, app) });
+    } else {
+      await tg('editMessageCaption', { chat_id: chat, message_id: cover, caption: p.caption, parse_mode: 'HTML', reply_markup: p.markup });
+    }
   } catch (e) {
-    if (!force && !dry) e.message += `\nКнопки поста уже указывают на ${p.tag}; чтобы заменить файл, запустите: node telegram/tg.mjs update ${key} --force`;
-    throw e;
+    if (!notModified(e)) throw e;
   }
+
   if (dry) console.log('\n--dry: ничего не отправлено и не скачано.');
-  else console.log(`${app.title}: пост обновлён — ${postLink(id)}`);
+  else if (sameRelease) console.log(`${app.title}: выпуск тот же — подпись${withMedia ? ' и ролик' : ''} обновлены, файл не трогал (${postLink(cover)}).`);
+  else console.log(`${app.title}: обновлено — ${postLink(cover)}`);
 }
 
 async function catalog() {
   if (!cfg.catalog && !dry) throw new Fail('Каталога ещё нет: сначала node telegram/tg.mjs setup.');
   try {
-    await tg('editMessageText', { chat_id: chatId(), message_id: cfg.catalog ?? 'ID', text: catalogText(), parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+    await tg('editMessageText', { chat_id: chatId(), message_id: cfg.catalog ?? 'ID_CATALOG', text: catalogText(), parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
     if (!dry) console.log('Каталог обновлён.');
   } catch (e) {
     if (!notModified(e)) throw e;
@@ -361,15 +422,46 @@ async function catalog() {
   }
 }
 
+// Удаляет все записанные сообщения (ролики, файлы, каталог) и обнуляет их номера; дальше — setup
+async function reset() {
+  const chat = chatId();
+  const list = [];
+  for (const app of Object.values(cfg.apps)) {
+    for (const field of ['cover', 'message']) if (app[field]) list.push({ obj: app, field, what: `${app.title} ${field}` });
+  }
+  if (cfg.catalog) list.push({ obj: cfg, field: 'catalog', what: 'каталог' });
+  if (!list.length) { console.log(`В ${cfgName()} нет записанных сообщений — удалять нечего.`); return; }
+  console.log(`Сообщения ${chat} к удалению: ` + list.map(x => `${x.what} ${x.obj[x.field]}`).join(', ') + '.');
+  if (!yes) {
+    console.error('Удаление необратимо. Чтобы удалить, добавьте --yes.');
+    process.exit(2);
+  }
+  for (const x of list) {
+    try {
+      await tg('deleteMessage', { chat_id: chat, message_id: x.obj[x.field] });
+    } catch (e) {
+      if (!notFound(e)) throw e;
+      console.log(`  ${x.what} ${x.obj[x.field]}: уже удалено.`);
+    }
+    x.obj[x.field] = null;
+    save();
+  }
+  if (dry) console.log(`\n--dry: ничего не удалено, ${cfgName()} не изменён.`);
+  else console.log(`\nГотово: сообщения удалены, номера в ${cfgName()} обнулены. Теперь: node telegram/tg.mjs setup`);
+}
+
 const usage = `Команды:
   node telegram/tg.mjs setup [--dry]
-  node telegram/tg.mjs update <app> [--dry] [--force]   app: ${Object.keys(cfg.apps).join(', ')}
-  node telegram/tg.mjs catalog [--dry]`;
+  node telegram/tg.mjs update <app> [--dry] [--force] [--media]   app: ${Object.keys(cfg.apps).join(', ')}
+  node telegram/tg.mjs catalog [--dry]
+  node telegram/tg.mjs reset --yes [--dry]
+  --config=файл   другой channel.json`;
 
 try {
   if (cmd === 'setup') await setup();
   else if (cmd === 'update' && appArg) await update(appArg);
   else if (cmd === 'catalog') await catalog();
+  else if (cmd === 'reset') await reset();
   else { console.error(usage); process.exit(2); }
 } catch (e) {
   console.error(e instanceof Fail ? e.message : (e.stack || String(e)).split(TOKEN || '\u0000').join('***'));

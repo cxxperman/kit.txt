@@ -2,7 +2,7 @@
   "channel": "devtxt0",
   "site": "",
   "setDescription": true,
-  "catalog": null,
+  "catalog": 15,
   "apps": {
     "core": {
       "repo": "cxxperman/core.txt",
@@ -10,7 +10,9 @@
       "line": "Лаунчер dev.txt™: одно окно для всех приложений — поставить, обновить, запустить и настроить.",
       "asset": "Core.exe",
       "icon": "dist/icons/core.png",
-      "message": null
+      "media": "media/core.mp4",
+      "cover": null,
+      "message": 7
     },
     "dock": {
       "repo": "cxxperman/dock.txt",
@@ -18,7 +20,9 @@
       "line": "Док в духе macOS для Windows: закреплённые и запущенные приложения на стеклянной полосе внизу экрана, виджеты прямо в доке и меню приложений вместо «Пуска».",
       "asset": "Dock.exe",
       "icon": "dist/icons/dock.png",
-      "message": null
+      "media": "media/dock.mp4",
+      "cover": null,
+      "message": 8
     },
     "smena": {
       "repo": "cxxperman/smena.txt",
@@ -26,7 +30,9 @@
       "line": "Переключатель окон вместо системного Alt+Tab: стеклянная панель с живыми превью окон или объёмные виды.",
       "asset": "Smena.exe",
       "icon": "dist/icons/smena.png",
-      "message": null
+      "media": "media/smena.mp4",
+      "cover": null,
+      "message": 9
     },
     "metla": {
       "repo": "cxxperman/metla.txt",
@@ -34,7 +40,9 @@
       "line": "Аккуратная уборка компьютера: показывает, что занимает место и что запускается вместе с Windows, и убирает только то, что вы сами отметили и подтвердили.",
       "asset": "Metla.exe",
       "icon": "dist/icons/metla.png",
-      "message": null
+      "media": "media/metla.mp4",
+      "cover": null,
+      "message": 10
     },
     "kapsula": {
       "repo": "cxxperman/kapsula.txt",
@@ -42,7 +50,9 @@
       "line": "«Остров» для Windows в духе выреза на MacBook: капсула у верхнего края экрана раскрывается в панель с музыкой, буфером обмена, заметками, погодой и пиксельным зверьком.",
       "asset": "Kapsula.exe",
       "icon": "dist/icons/kapsula.png",
-      "message": null
+      "media": "media/kapsula.mp4",
+      "cover": null,
+      "message": 11
     },
     "aura": {
       "repo": "cxxperman/aura.txt",
@@ -50,7 +60,9 @@
       "line": "Студийная обработка голоса с микрофона в реальном времени для Windows: шумоподавление, характер голоса, саундборд, эффекты и ИИ-голоса.",
       "asset": "Aura-Setup-*.exe",
       "icon": "dist/icons/aura.png",
-      "message": null
+      "media": "media/aura.mp4",
+      "cover": null,
+      "message": 12
     },
     "maska": {
       "repo": "cxxperman/maska.txt",
@@ -58,7 +70,9 @@
       "line": "Ваш вид и ваши звонки для Discord: плагин Maska в сборке Vencord, Discord в стиле Windows 11. Подключается из core.txt.",
       "asset": null,
       "icon": "dist/icons/maska.png",
-      "message": null
+      "media": "media/maska.mp4",
+      "cover": null,
+      "message": 13
     },
     "arkada": {
       "repo": "cxxperman/arkada.txt",
@@ -66,7 +80,9 @@
       "line": "Тема и плагин для клиента Steam (ставятся в Millennium): окна в виде приложения Windows 11, быстрые страницы игр, время прохождения, размер на диске, цены и рынок.",
       "asset": "arkada.zip",
       "icon": "dist/icons/arkada.png",
-      "message": null
+      "media": "media/arkada.mp4",
+      "cover": null,
+      "message": 14
     }
   }
 }
