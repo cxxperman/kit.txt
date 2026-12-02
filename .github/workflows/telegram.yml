@@ -1,0 +1,27 @@
+# Обновляет пост приложения в Telegram-канале dev.txt™: заменяет файл и подпись последним выпуском.
+# Вызывается из репозитория приложения (образец — telegram/app-workflow.yml).
+name: telegram
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Ключ приложения в telegram/channel.json (core, dock, …)
+        required: true
+        type: string
+    secrets:
+      TG_BOT_TOKEN:
+        required: true
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cxxperman/kit.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node telegram/tg.mjs update ${{ inputs.app }}
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}

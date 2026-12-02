@@ -1,0 +1,13 @@
+# Образец для репозитория приложения: скопировать в .github/workflows/telegram.yml
+# и вписать ключ приложения из kit.txt/telegram/channel.json вместо core.
+name: telegram
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+jobs:
+  post:
+    uses: cxxperman/kit.txt/.github/workflows/telegram.yml@main
+    with:
+      app: core
+    secrets: inherit

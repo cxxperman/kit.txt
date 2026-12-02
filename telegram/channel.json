@@ -1,0 +1,72 @@
+{
+  "channel": "devtxt0",
+  "site": "",
+  "setDescription": true,
+  "catalog": null,
+  "apps": {
+    "core": {
+      "repo": "cxxperman/core.txt",
+      "title": "core.txt™",
+      "line": "Лаунчер dev.txt™: одно окно для всех приложений — поставить, обновить, запустить и настроить.",
+      "asset": "Core.exe",
+      "icon": "dist/icons/core.png",
+      "message": null
+    },
+    "dock": {
+      "repo": "cxxperman/dock.txt",
+      "title": "dock.txt™",
+      "line": "Док в духе macOS для Windows: закреплённые и запущенные приложения на стеклянной полосе внизу экрана, виджеты прямо в доке и меню приложений вместо «Пуска».",
+      "asset": "Dock.exe",
+      "icon": "dist/icons/dock.png",
+      "message": null
+    },
+    "smena": {
+      "repo": "cxxperman/smena.txt",
+      "title": "smena.txt™",
+      "line": "Переключатель окон вместо системного Alt+Tab: стеклянная панель с живыми превью окон или объёмные виды.",
+      "asset": "Smena.exe",
+      "icon": "dist/icons/smena.png",
+      "message": null
+    },
+    "metla": {
+      "repo": "cxxperman/metla.txt",
+      "title": "metla.txt™",
+      "line": "Аккуратная уборка компьютера: показывает, что занимает место и что запускается вместе с Windows, и убирает только то, что вы сами отметили и подтвердили.",
+      "asset": "Metla.exe",
+      "icon": "dist/icons/metla.png",
+      "message": null
+    },
+    "kapsula": {
+      "repo": "cxxperman/kapsula.txt",
+      "title": "kapsula.txt™",
+      "line": "«Остров» для Windows в духе выреза на MacBook: капсула у верхнего края экрана раскрывается в панель с музыкой, буфером обмена, заметками, погодой и пиксельным зверьком.",
+      "asset": "Kapsula.exe",
+      "icon": "dist/icons/kapsula.png",
+      "message": null
+    },
+    "aura": {
+      "repo": "cxxperman/aura.txt",
+      "title": "aura.txt™",
+      "line": "Студийная обработка голоса с микрофона в реальном времени для Windows: шумоподавление, характер голоса, саундборд, эффекты и ИИ-голоса.",
+      "asset": "Aura-Setup-*.exe",
+      "icon": "dist/icons/aura.png",
+      "message": null
+    },
+    "maska": {
+      "repo": "cxxperman/maska.txt",
+      "title": "maska.txt™",
+      "line": "Ваш вид и ваши звонки для Discord: плагин Maska в сборке Vencord, Discord в стиле Windows 11. Подключается из core.txt.",
+      "asset": null,
+      "icon": "dist/icons/maska.png",
+      "message": null
+    },
+    "arkada": {
+      "repo": "cxxperman/arkada.txt",
+      "title": "arkada.txt™",
+      "line": "Тема и плагин для клиента Steam (ставятся в Millennium): окна в виде приложения Windows 11, быстрые страницы игр, время прохождения, размер на диске, цены и рынок.",
+      "asset": "arkada.zip",
+      "icon": "dist/icons/arkada.png",
+      "message": null
+    }
+  }
+}
